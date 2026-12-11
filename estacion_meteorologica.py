@@ -49,6 +49,62 @@ def normalizar_ciudades(texto):
         if nombre and nombre not in limpias:
             limpias.append(nombre)
     return limpias
+def buscar_ciudad(nombre):
+    """Busca una ciudad en el servicio de geocodificacion de Open-Meteo.
+
+    Parametros:
+        nombre (str): Nombre de la ciudad a localizar.
+
+    Retorna:
+        dict | None: Primer diccionario de resultados o None si falla/no existe.
+    """
+    parametros = {
+        "name": nombre,
+        "count": 1,
+        "language": "es",
+    }
+    try:
+        respuesta = requests.get(URL_GEOCODING, params=parametros, timeout=10)
+    except requests.exceptions.RequestException:
+        return None
+
+    if respuesta.status_code != 200:
+        return None
+
+    datos = respuesta.json()
+    resultados = datos.get("results")
+    if not resultados:
+        return None
+
+    return resultados[0]
+
+
+def descargar_prevision(latitud, longitud):
+    """Descarga la prevision diaria de varios dias para unas coordenadas.
+
+    Parametros:
+        latitud (float): Latitud de la ubicacion.
+        longitud (float): Longitud de la ubicacion.
+
+    Retorna:
+        dict | None: Diccionario JSON de la respuesta o None si falla.
+    """
+    parametros = {
+        "latitude": latitud,
+        "longitude": longitud,
+        "daily": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum",
+        "timezone": "auto",
+        "forecast_days": DIAS_PREVISION,
+    }
+    try:
+        respuesta = requests.get(URL_PREVISION, params=parametros, timeout=10)
+    except requests.exceptions.RequestException:
+        return None
+
+    if respuesta.status_code != 200:
+        return None
+
+    return respuesta.json()
 
 
 if __name__ == "__main__":
@@ -72,3 +128,6 @@ if __name__ == "__main__":
 
     nombres_a_consultar = nombres_a_consultar[:MAX_CIUDADES]
     print("Ciudades a consultar:", nombres_a_consultar)
+
+    
+    
