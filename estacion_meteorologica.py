@@ -105,13 +105,65 @@ def descargar_prevision(latitud, longitud):
         return None
 
     return respuesta.json()
+def formatear_fecha(fecha_iso):
+    """Convierte una fecha 'AAAA-MM-DD' a 'DD/MM/AAAA' sin usar datetime.
+
+    Parametros:
+        fecha_iso (str): Fecha en formato ISO.
+
+    Retorna:
+        str: Fecha formateada como dia/mes/anio.
+    """
+    partes = fecha_iso.split("-")
+    return partes[2] + "/" + partes[1] + "/" + partes[0]
+
+
+def construir_ficha(ciudad, prevision):
+    """Construye una ficha estructurada a partir de los datos de geocoding y prevision.
+
+    Parametros:
+        ciudad (dict): Diccionario devuelto por buscar_ciudad.
+        prevision (dict): Diccionario devuelto por descargar_prevision.
+
+    Retorna:
+        dict: Ficha con metadatos de la ciudad y lista de dias.
+    """
+    latitud = round(ciudad["latitude"], 2)
+    longitud = round(ciudad["longitude"], 2)
+
+    diario = prevision["daily"]
+    fechas = diario["time"]
+    codigos = diario["weather_code"]
+    maximos = diario["temperature_2m_max"]
+    minimos = diario["temperature_2m_min"]
+    lluvias = diario["precipitation_sum"]
+
+    dias = []
+    for i in range(len(fechas)):
+        codigo = codigos[i]
+        registro_dia = {
+            "fecha": formatear_fecha(fechas[i]),
+            "tmax": maximos[i],
+            "tmin": minimos[i],
+            "lluvia": lluvias[i],
+            "tiempo": DESCRIPCION_TIEMPO.get(codigo, "Sin descripción"),
+        }
+        dias.append(registro_dia)
+
+    return {
+        "nombre": ciudad["name"],
+        "pais": ciudad.get("country", "Desconocido"),
+        "region": ciudad.get("admin1", ""),
+        "coordenadas": (latitud, longitud),
+        "dias": dias,
+    }
+
 
 
 if __name__ == "__main__":
     entrada_extra = input("Ciudades adicionales separadas por comas (o vacio): ")
     extras = normalizar_ciudades(entrada_extra)
 
-    # Combinamos ciudades iniciales y adicionales evitando duplicados
     nombres_a_consultar = []
     for ciudad_inicial in CIUDADES_INICIALES:
         if ciudad_inicial.lower() not in nombres_a_consultar:
@@ -127,7 +179,29 @@ if __name__ == "__main__":
             nombres_a_consultar.append(ciudad_extra)
 
     nombres_a_consultar = nombres_a_consultar[:MAX_CIUDADES]
-    print("Ciudades a consultar:", nombres_a_consultar)
+
+    # Obtencion de datos de cada ciudad (una sola consulta por ciudad)
+    ciudades = []
+    no_encontradas = []
+
+    for nombre_ciudad in nombres_a_consultar:
+        datos_ciudad = buscar_ciudad(nombre_ciudad)
+        if datos_ciudad is None:
+            no_encontradas.append(nombre_ciudad)
+            continue
+
+        datos_prevision = descargar_prevision(
+            datos_ciudad["latitude"],
+            datos_ciudad["longitude"],
+        )
+        if datos_prevision is None or "daily" not in datos_prevision:
+            no_encontradas.append(nombre_ciudad)
+            continue
+
+        ficha = construir_ficha(datos_ciudad, datos_prevision)
+        ciudades.append(ficha)
+
+    print("Fichas obtenidas:", len(ciudades), "| No encontradas:", no_encontradas)
 
     
     
