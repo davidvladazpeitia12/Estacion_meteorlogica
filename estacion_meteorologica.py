@@ -158,6 +158,79 @@ def construir_ficha(ciudad, prevision):
         "dias": dias,
     }
 
+def temperatura_media(ficha):
+    """Calcula la temperatura media semanal de una ficha redondeada a 1 decimal.
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+
+    Retorna:
+        float: Temperatura media semanal.
+    """
+    suma_medias = 0.0
+    dias = ficha["dias"]
+    for dia in dias:
+        media_dia = (dia["tmax"] + dia["tmin"]) / 2
+        suma_medias += media_dia
+    return round(suma_medias / len(dias), 1)
+
+
+def extremos_semana(ficha):
+    """Devuelve la temperatura minima y maxima de toda la semana.
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+
+    Retorna:
+        tuple[float, float]: Tupla (minima, maxima).
+    """
+    dias = ficha["dias"]
+    minima = dias[0]["tmin"]
+    maxima = dias[0]["tmax"]
+
+    for dia in dias:
+        if dia["tmin"] < minima:
+            minima = dia["tmin"]
+        if dia["tmax"] > maxima:
+            maxima = dia["tmax"]
+
+    return (minima, maxima)
+
+
+def lluvia_total(ficha):
+    """Suma la lluvia acumulada en la semana redondeada a 1 decimal.
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+
+    Retorna:
+        float: Total de lluvia en milimetros.
+    """
+    total = 0.0
+    for dia in ficha["dias"]:
+        total += dia["lluvia"]
+    return round(total, 1)
+
+
+def dia_mas_lluvioso(ficha):
+    """Obtiene la fecha y la cantidad de lluvia del dia mas lluvioso.
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+
+    Retorna:
+        tuple[str, float]: Tupla (fecha, lluvia).
+    """
+    dias = ficha["dias"]
+    mejor_fecha = dias[0]["fecha"]
+    mayor_lluvia = dias[0]["lluvia"]
+
+    for dia in dias:
+        if dia["lluvia"] > mayor_lluvia:
+            mayor_lluvia = dia["lluvia"]
+            mejor_fecha = dia["fecha"]
+
+    return (mejor_fecha, mayor_lluvia)
 
 
 if __name__ == "__main__":
