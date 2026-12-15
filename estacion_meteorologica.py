@@ -231,6 +231,56 @@ def dia_mas_lluvioso(ficha):
             mejor_fecha = dia["fecha"]
 
     return (mejor_fecha, mayor_lluvia)
+def agrupar_por_tiempo(ficha):
+    """Agrupa las fechas de una ficha segun la descripcion del tiempo.
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+
+    Retorna:
+        dict[str, list[str]]: Diccionario descripcion -> lista de fechas.
+    """
+    grupos = {}
+    for dia in ficha["dias"]:
+        descripcion = dia["tiempo"]
+        if descripcion not in grupos:
+            grupos[descripcion] = []
+        grupos[descripcion].append(dia["fecha"])
+    return grupos
+
+
+def ranking(ciudades):
+    """Ordena una lista de fichas de mayor a menor temperatura media sin mutarla.
+
+    Parametros:
+        ciudades (list[dict]): Lista de fichas.
+
+    Retorna:
+        list[dict]: Nueva lista ordenada.
+    """
+    return sorted(ciudades, key=temperatura_media, reverse=True)
+
+
+def buscar_dias(ficha, texto):
+    """Busca dias cuya descripcion contenga un texto (sin distinguir mayusculas).
+
+    Parametros:
+        ficha (dict): Ficha de la ciudad.
+        texto (str): Fragmento a buscar.
+
+    Retorna:
+        tuple[bool, list[dict]]: (hay_resultados, lista_de_dias).
+    """
+    patron = texto.strip().lower()
+    coincidencias = []
+
+    if patron:
+        for dia in ficha["dias"]:
+            if patron in dia["tiempo"].lower():
+                coincidencias.append(dia)
+
+    return (len(coincidencias) > 0, coincidencias)
+
 
 
 if __name__ == "__main__":
